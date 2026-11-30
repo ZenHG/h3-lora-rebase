@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from .rebase import read_header
+from .rebase import BIAS_SUFFIXES, DIFF_SUFFIXES, FLATTENED_ADALN, UNSUPPORTED_MARKERS, read_header
 
 # (A suffix, B suffix, alpha suffix or None, layout name)
 FACTOR_LAYOUTS: tuple[tuple[str, str, str | None, str], ...] = (
@@ -17,31 +17,8 @@ FACTOR_LAYOUTS: tuple[tuple[str, str, str | None, str], ...] = (
     (".adaln_proj.linear.lora_down.default.weight", ".adaln_proj.linear.lora_up.default.weight",
      ".adaln_proj.linear.alpha.default", "peft-lycoris"),
 )
-
-BIAS_SUFFIXES = (
-    ".adaln_proj.linear.diff_b",
-    ".adaln_proj.linear.diff_bias",
-    ".adaln_proj.linear.folded_bias",
-    ".adaln_proj.linear.bias",
-)
-DIFF_SUFFIXES = (".adaln_proj.linear.diff", ".adaln_proj.linear.delta")
-UNSUPPORTED_MARKERS = (
-    ".adaln_proj.linear.lora_magnitude_vector",
-    ".adaln_proj.linear.magnitude",
-    ".adaln_proj.linear.mag",
-    ".adaln_proj.linear.dora_scale",
-    ".adaln_proj.linear.set_weight",
-    ".adaln_proj.linear.set_param",
-    ".adaln_proj.linear.diff_param",
-)
 CURVE_FACTOR_LAYOUTS = (
     (".adaln_proj.linear.curve_A.weight", ".adaln_proj.linear.curve_B.weight", "lms-curve"),
-)
-FLATTENED_ADALN = (
-    "_adaln_proj_linear_lora_a.weight",
-    "_adaln_proj_linear_lora_b.weight",
-    "_adaln_proj_linear_lora_down.weight",
-    "_adaln_proj_linear_lora_up.weight",
 )
 
 
@@ -134,6 +111,9 @@ def inspect(path: Path, curve_width: int = 8) -> Inspection:
     flattened = [k for k in keys if any(k.endswith(s) for s in FLATTENED_ADALN)]
     if flattened:
         rep.unsupported.append(f"flattened ai-toolkit keys e.g. {flattened[0]}")
+    bare_bias = [k for k in keys if k.endswith(".adaln_proj.linear.bias")]
+    if bare_bias:
+        rep.unsupported.append(f"plain AdaLN bias e.g. {bare_bias[0]}")
 
     rep.factor_widths = sorted(set(rep.factor_widths))
     rep.delta_widths = sorted(set(rep.delta_widths))

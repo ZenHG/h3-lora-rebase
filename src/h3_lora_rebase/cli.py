@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 from .detect import inspect as inspect_lora
@@ -49,7 +50,7 @@ def main() -> None:
     curve_width = 8
     model_family = "unknown"
     if args.model is not None:
-        _key, info, _start = find_table(args.model)
+        _key, info, _start, _header = find_table(args.model)
         curve_width = info["shape"][1]
         model_family = table_family(model_table_hash(args.model))
     if args.inspect:
@@ -58,7 +59,10 @@ def main() -> None:
         else:
             targets = [args.input]
         for path in targets:
-            report = inspect_lora(path, curve_width).as_dict()
+            try:
+                report = inspect_lora(path, curve_width).as_dict()
+            except (OSError, ValueError) as exc:
+                raise SystemExit(f"error: {exc}") from None
             report["model_table_family"] = model_family
             print(json.dumps(report, ensure_ascii=False, sort_keys=True))
         return
@@ -84,19 +88,29 @@ def main() -> None:
             ap.error(f"--rename expects OLD=NEW, got {item!r}")
         old, new = item.split("=", 1)
         renames.append((old, new))
-    report = rebase(args.input, args.output, args.model, args.basis, args.grid,
-                    args.direction, args.mode, torch_device(args.device),
-                    args.basis_dir, args.grid_dir, tuple(renames),
-                    args.io_order, args.verify_full)
+    try:
+        report = rebase(args.input, args.output, args.model, args.basis, args.grid,
+                        args.direction, args.mode, torch_device(args.device),
+                        args.basis_dir, args.grid_dir, tuple(renames),
+                        args.io_order, args.verify_full)
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"error: {exc}") from None
+    if report.pop("alpha_ignored", False):
+        print("WARNING: alpha in metadata is ignored (ComfyUI applies scale 1.0); "
+              "this file has no per-module .alpha tensor", file=sys.stderr)
     print(json.dumps(report, ensure_ascii=False, sort_keys=True))
 
 
 def torch_device(name: str):
     import torch
     torch.set_num_threads(1)  # IO-bound; torch's default pool would starve ComfyUI
-    if name.startswith("cuda") and not torch.cuda.is_available():
+    try:
+        device = torch.device(name)
+    except (RuntimeError, ValueError):
+        raise SystemExit(f"bad --device {name!r}; use cpu or cuda") from None
+    if device.type == "cuda" and not torch.cuda.is_available():
         raise SystemExit("cuda requested but unavailable; use --device cpu")
-    return torch.device(name)
+    return device
 
 
 if __name__ == "__main__":
