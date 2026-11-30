@@ -463,17 +463,19 @@ def rebase(src: Path, out: Path, model: Path, basis: Path | None, grid: Path | N
     pinv_v = torch.linalg.pinv(v) if direction == "curve-to-dense" else v
 
     a_set = set(a_keys)
-    sample = a_keys[0] if a_keys else (sorted(diff_keys)[0] if diff_keys else None)
-    if sample is not None:
-        prefix = (module_prefix(sample) if sample in a_set
-                  else sample[: -len(diff_suffix(sample))])
-        module = _strip_known_prefix(prefix) + ".adaln_proj.linear"
-        # Only judge when the checkpoint actually exposes this module: a flattened
-        # or renamed key style should not be blocked by a name we cannot resolve.
-        if (any(k.endswith(module + ".weight") for k in model_header)
-                and not any(k.endswith(module + ".bias") for k in model_header)):
-            raise ValueError(f"{model.name} has no {module}.bias; ComfyUI would drop "
-                             "diff_b silently, so the AdaLN shift would be lost")
+    modules = {_strip_known_prefix(module_prefix(k)) for k in a_keys}
+    modules |= {_strip_known_prefix(k[: -len(diff_suffix(k))]) for k in diff_keys}
+    # Only judge modules the checkpoint actually exposes: a flattened or renamed
+    # key style should not be blocked by a name we cannot resolve.
+    missing = sorted(
+        m for m in modules
+        if any(k.endswith(m + ".adaln_proj.linear.weight") for k in model_header)
+        and not any(k.endswith(m + ".adaln_proj.linear.bias") for k in model_header)
+    )
+    if missing:
+        raise ValueError(f"{model.name} has {len(missing)} AdaLN module(s) without a bias "
+                         f"(e.g. {missing[0]}.adaln_proj.linear); ComfyUI would drop "
+                         "diff_b silently, so the AdaLN shift would be lost")
     skip = set()
     for key in a_keys:
         prefix = module_prefix(key)
