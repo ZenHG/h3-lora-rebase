@@ -1,16 +1,38 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "h3-lora-rebase"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Port MiniMax-H3 AdaLN LoRA factors between dense and curve-pruned layouts"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "ZenHG" }]
 requires-python = ">=3.10"
-dependencies = ["torch", "safetensors"]
+dependencies = ["torch>=2.0", "safetensors>=0.4"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Multimedia :: Video",
+]
+
+[project.optional-dependencies]
+dev = ["ruff==0.17.*", "build", "twine"]
+
+[project.urls]
+Homepage = "https://github.com/ZenHG/h3-lora-rebase"
+Issues = "https://github.com/ZenHG/h3-lora-rebase/issues"
 
 [project.scripts]
 h3-lora-rebase = "h3_lora_rebase.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "h3_lora_rebase.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]

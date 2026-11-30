@@ -1,9 +1,16 @@
 .ruff_cache/
+.pytest_cache/
 __pycache__/
 *.py[cod]
 *.egg-info/
 dist/
 build/
+*.whl
 .venv/
+.idea/
+.vscode/
+.DS_Store
 *.safetensors
 .workbuddy/
+.tmp_audit/
+.tmp_build/
