@@ -1,7 +1,8 @@
 # h3-lora-rebase
 
-Offline converter for MiniMax-H3 AdaLN LoRA factors: dense `[r,2688]` ↔ curve-pruned `[r,8]`.
-Output loads in stock ComfyUI `LoraLoaderModelOnly` — no custom node, no runtime cost.
+Offline converter for MiniMax-H3 (Hailuo 3) AdaLN LoRA factors: dense `[r,2688]` ↔
+curve-pruned `[r,8]`. Output loads in stock ComfyUI `LoraLoaderModelOnly` — no
+custom node, no runtime cost.
 
 ## Why this exists
 
@@ -140,4 +141,5 @@ the `minimax_h3: adaln_basis` metadata tag only exists on some checkpoints.
 
 ## License
 
-Apache-2.0.
+Apache-2.0. Not affiliated with MiniMax or Comfy Org. Converted LoRAs remain
+subject to the MiniMax-H3 Community License that covers the model itself.
