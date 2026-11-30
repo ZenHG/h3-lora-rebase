@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "h3-lora-rebase"
+version = "0.1.0"
+description = "Port MiniMax-H3 AdaLN LoRA factors between dense and curve-pruned layouts"
+requires-python = ">=3.10"
+dependencies = ["torch", "safetensors"]
+
+[project.scripts]
+h3-lora-rebase = "h3_lora_rebase.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
