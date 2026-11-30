@@ -13,6 +13,14 @@ LoRA loader has no rebase step: a dense LoRA's AdaLN patches match by name, fail
 on shape, and get dropped with `WARNING SHAPE MISMATCH ... WEIGHT NOT MERGED`.
 This tool rewrites the file offline so stock ComfyUI applies every patch.
 
+## Not the only option
+
+Runtime nodes for curve LoRAs exist (T8mars, Spark-H3, SwarmUI-H3Attn, sandpies
+HTC). They intercept AdaLN while loading and stay in the graph. This tool rewrites
+the file offline instead: no runtime, no custom node, no per-workflow switch.
+Choose a node if you want to toggle at runtime; choose this if you want finished
+files that work in a stock install.
+
 ## Speed
 
 **A 781 MB LoRA converts in 3–6 s** end-to-end on a 16-core/32-thread desktop
