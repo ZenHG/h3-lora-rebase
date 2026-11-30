@@ -15,17 +15,14 @@ applied. This tool rewrites the file offline so stock ComfyUI applies every patc
 
 ## Not the only option
 
-Community ComfyUI nodes for curve LoRAs exist: they intercept AdaLN while loading
-and stay in the graph. This tool rewrites the file offline instead — no runtime,
-no custom node, no per-workflow switch. Choose a node if you want to toggle at
-runtime; choose this if you want finished files that work in a stock install.
+Community ComfyUI nodes exist that intercept AdaLN while loading. Those let you
+toggle at runtime; this writes finished files for a stock install. Take either.
 
 ## Speed
 
 **A 781 MB LoRA converts in 3–6 s** end-to-end on a 16-core/32-thread desktop
 with source and output on separate physical disks (CPU default). Measured
-repeatedly: CLI 3.2–6.0 s, one-shot script 3.1–5.6 s. `--inspect` reads headers
-only — effectively instant.
+repeatedly: CLI 3.2–6.0 s. `--inspect` reads headers only — effectively instant.
 
 It is disk-bound: the AdaLN math is ~70 MFLOP. Peak RAM is one tensor plus a 4 MB
 buffer. Put source and output on different physical disks to avoid contention.
@@ -39,19 +36,15 @@ pip install h3-lora-rebase       # once published on PyPI
 pip install -e ".[dev]"          # from a clone, adds ruff
 ```
 
-Requires Python ≥3.10, `torch`, `safetensors`, `numpy`. On a machine without a GPU, install
+Requires Python ≥3.10, `torch`, `safetensors`, `numpy`. Without a GPU, install
 torch from the CPU index first — the default Linux wheel drags in ~2.5 GB of CUDA:
 
 ```bash
 pip install --index-url https://download.pytorch.org/whl/cpu torch
 ```
 
-Development checks (from the repo root):
-
-```bash
-python -m ruff check .
-PYTHONPATH=src python -m unittest discover -s tests -p "test_*.py"
-```
+Checks from the repo root: `python -m ruff check .` and
+`PYTHONPATH=src python -m unittest discover -s tests -p "test_*.py"`.
 
 ## Usage
 
@@ -63,7 +56,8 @@ h3-lora-rebase --input my_lora.safetensors --model pruned.safetensors --inspect
 h3-lora-rebase --input /path/to/loras --model pruned.safetensors --inspect
 ```
 
-Verdicts: `rebase-needed` (convert), `already-curve` / `native-curve` / `no-adaln` (no action), `mixed-width` / `unsupported` (refused).
+Verdicts: `rebase-needed` (convert), `already-curve` / `native-curve` /
+`no-adaln` (no action), `mixed-width` / `unsupported` (refused).
 
 Convert:
 
@@ -131,17 +125,14 @@ the `minimax_h3: adaln_basis` metadata tag only exists on some checkpoints.
 ## Limits
 
 - Only AdaLN branches change; backbone tensors are copied byte for byte.
-- Not bit-exact: least-squares basis gives ~1e-4 relative reconstruction error.
-- A round trip is not the identity. Curve factors live in an 8-dim subspace, so
-  dense → curve → dense keeps the pruned-side effect but re-derives `A` rather
-  than restoring it.
-- `diff_b` is an additive patch on the module bias. A checkpoint whose
-  `adaln_proj.linear` has no bias drops it silently, so conversion refuses rather
-  than write a patch the loader would discard.
-- Works on bf16, fp8_scaled, int8_convrot and w4a8 bases: AdaLN projections stay
-  unquantized (F16/BF16) in every quantized H3 checkpoint tested, so the delta
-  lands on plain parameters. If a future base packs `adaln_proj`, the bias delta
-  would be dropped silently — verify one sample before trusting a new quantization.
+- Not bit-exact: the least-squares basis leaves ~1e-4 relative error.
+- A round trip is not the identity — curve factors live in an 8-dim subspace, so
+  dense → curve → dense keeps the pruned-side effect but re-derives `A`.
+- `diff_b` is an additive patch on the module bias, so a checkpoint whose
+  `adaln_proj.linear` has no bias would drop it; conversion refuses instead.
+- Works on bf16, fp8_scaled, int8_convrot and w4a8 bases — AdaLN projections stay
+  unquantized in every quantized H3 checkpoint tested. A future base that packs
+  `adaln_proj` would drop the bias delta silently; verify one sample first.
 - Re-deriving a fresh SVD basis breaks already-converted LoRAs.
 - Prefix rewriting does not restructure fused QKV or SwiGLU ordering.
 - Block-pruned variants (FastH3 Trim etc.) have different layer indices.
