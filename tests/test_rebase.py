@@ -345,6 +345,24 @@ class RebaseTest(unittest.TestCase):
             rebase(self.lora, self.root / "no_bias_out.safetensors", bare,
                    self.basis, None, "dense-to-curve", "factors", torch.device("cpu"))
 
+    def test_refuses_absent_adaln_modules(self) -> None:
+        # Half-segment hybrid: checkpoint exposes blocks.1 only, the LoRA also
+        # carries blocks.0 which would never apply.
+        part = self.root / "half.safetensors"
+        save_file({"adaln_t_table": self.table,
+                   "model.diffusion_model.blocks.1.adaln_proj.linear.weight":
+                       torch.zeros(OUT, CURVE, dtype=torch.bfloat16),
+                   "model.diffusion_model.blocks.1.adaln_proj.linear.bias":
+                       torch.zeros(OUT, dtype=torch.bfloat16)}, part)
+        src = self.root / "two_block.safetensors"
+        save_file({A_KEY: self.a.clone(), B_KEY: self.b.clone(),
+                   "diffusion_model.blocks.1.adaln_proj.linear.lora_A.weight": self.a.clone(),
+                   "diffusion_model.blocks.1.adaln_proj.linear.lora_B.weight": self.b.clone()},
+                  src)
+        with self.assertRaises(ValueError):
+            rebase(src, self.root / "half_out.safetensors", part,
+                   self.basis, None, "dense-to-curve", "factors", torch.device("cpu"))
+
     def test_unresolved_key_style_skips_bias_check(self) -> None:
         # Flattened / renamed keys cannot be resolved against the checkpoint, so
         # the bias guard must stay out of the way instead of blocking.

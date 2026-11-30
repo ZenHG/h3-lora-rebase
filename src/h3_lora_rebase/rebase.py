@@ -393,7 +393,7 @@ def verify_output(path: Path, expected: int, full: bool = False) -> None:
 
 
 def _strip_known_prefix(prefix: str) -> str:
-    """Drop any wrapper prefixes so LoRA and checkpoint keys compare by tail."""
+    """Drop wrapper prefixes so LoRA and checkpoint keys compare by module."""
     changed = True
     while changed:
         changed = False
@@ -401,7 +401,7 @@ def _strip_known_prefix(prefix: str) -> str:
             if prefix.startswith(head):
                 prefix = prefix[len(head):]
                 changed = True
-    return prefix
+    return prefix.replace("transformer_blocks.", "blocks.")
 
 
 def _same_path(a: Path, b: Path) -> bool:
@@ -430,7 +430,8 @@ def rebase(src: Path, out: Path, model: Path, basis: Path | None, grid: Path | N
     a_keys = discover_a_keys(src_header)
     diff_keys = {k for k in src_header if diff_suffix(k)}
     widths = {src_header[k]["shape"][-1] for k in set(a_keys) | diff_keys}
-    has_tensor_alpha = any(alpha_key_for(module_prefix(k), src_header) for k in a_keys)
+    has_tensor_alpha = bool(a_keys) and all(
+        alpha_key_for(module_prefix(k), src_header) for k in a_keys)
     meta_alpha = next((src_meta[k] for k in ("alpha", "lora_alpha", "training_alpha")
                        if k in src_meta), None)
     if len(widths) > 1:
@@ -465,17 +466,24 @@ def rebase(src: Path, out: Path, model: Path, basis: Path | None, grid: Path | N
     a_set = set(a_keys)
     modules = {_strip_known_prefix(module_prefix(k)) for k in a_keys}
     modules |= {_strip_known_prefix(k[: -len(diff_suffix(k))]) for k in diff_keys}
-    # Only judge modules the checkpoint actually exposes: a flattened or renamed
-    # key style should not be blocked by a name we cannot resolve.
-    missing = sorted(
-        m for m in modules
-        if any(k.endswith(m + ".adaln_proj.linear.weight") for k in model_header)
-        and not any(k.endswith(m + ".adaln_proj.linear.bias") for k in model_header)
-    )
-    if missing:
-        raise ValueError(f"{model.name} has {len(missing)} AdaLN module(s) without a bias "
-                         f"(e.g. {missing[0]}.adaln_proj.linear); ComfyUI would drop "
-                         "diff_b silently, so the AdaLN shift would be lost")
+    weight_suffix = ".adaln_proj.linear.weight"
+    model_weight = {_strip_known_prefix(k[: -len(weight_suffix)])
+                    for k in model_header if k.endswith(weight_suffix)}
+    model_bias = {_strip_known_prefix(k[: -len(".adaln_proj.linear.bias")])
+                  for k in model_header if k.endswith(".adaln_proj.linear.bias")}
+    # Judge only when the checkpoint exposes modules we can line up with the
+    # LoRA: an unresolvable key style must be skipped, not blocked.
+    if modules and (modules & (model_weight | model_bias)):
+        absent = sorted(modules - model_weight - model_bias)
+        if absent:
+            raise ValueError(f"{model.name} has no {absent[0]}.adaln_proj.linear "
+                             f"({len(absent)} of {len(modules)} AdaLN modules missing); "
+                             "wrong partition, layer range or key style?")
+        unbalanced = sorted(modules - model_bias)
+        if unbalanced:
+            raise ValueError(f"{model.name} has {len(unbalanced)} AdaLN module(s) without a "
+                             f"bias (e.g. {unbalanced[0]}.adaln_proj.linear); ComfyUI "
+                             "would drop diff_b silently")
     skip = set()
     for key in a_keys:
         prefix = module_prefix(key)
