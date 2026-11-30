@@ -14,3 +14,6 @@ build/
 .workbuddy/
 .tmp_audit/
 .tmp_build/
+
+# local-only notes, never published
+AGENTS.md
