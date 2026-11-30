@@ -6,6 +6,7 @@ Algorithm attribution only. No third-party code is vendored.
   `adaln_curve_affine_lstsq_pinv1025_with_diff_b` scheme published in the
   Wesley1234/T8 curveproj1025 conversion manifest.
 - **PyTorch** (`pytorch/pytorch`) — BSD-3-Clause.
+- **NumPy** (`numpy/numpy`) — BSD-3-Clause.
 - **safetensors** (`huggingface/safetensors`) — Apache-2.0.
 
 No model weights or LoRA files are redistributed.

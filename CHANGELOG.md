@@ -13,3 +13,5 @@ First release.
 - Atomic write through a `.part` file; `--output` can never overwrite `--input`
   or `--model`.
 - Basis chosen by `table_hash`, so FL2VA and Ref2VA LoRAs cannot be silently mixed.
+- Declare `numpy` as a runtime dependency; tensor writes go through
+  `Tensor.numpy()` and torch does not pull it in.

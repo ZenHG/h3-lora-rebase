@@ -8,10 +8,10 @@ custom node, no runtime cost.
 
 Pruned H3 checkpoints replace the time embedder with `adaln_t_table [1025,8]`, so
 AdaLN takes an 8-wide input instead of 2688. ComfyUI loads those checkpoints
-(`comfy/model.py` and `comfy/controlnet.py` already handle the pruning), but its
-LoRA loader has no rebase step: a dense LoRA's AdaLN patches match by name, fail
-on shape, and get dropped with `WARNING SHAPE MISMATCH ... WEIGHT NOT MERGED`.
-This tool rewrites the file offline so stock ComfyUI applies every patch.
+(`comfy/ldm/minimax/model.py` and `comfy/ldm/minimax/controlnet.py` already handle
+the pruning), but its LoRA loader has no rebase step: a dense LoRA's AdaLN patches
+match by name, fail the shape check, and end up logged as an error instead of
+applied. This tool rewrites the file offline so stock ComfyUI applies every patch.
 
 ## Not the only option
 
@@ -39,7 +39,7 @@ pip install h3-lora-rebase       # once published on PyPI
 pip install -e ".[dev]"          # from a clone, adds ruff
 ```
 
-Requires Python ≥3.10, `torch`, `safetensors`. On a machine without a GPU, install
+Requires Python ≥3.10, `torch`, `safetensors`, `numpy`. On a machine without a GPU, install
 torch from the CPU index first — the default Linux wheel drags in ~2.5 GB of CUDA:
 
 ```bash
