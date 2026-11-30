@@ -373,8 +373,9 @@ class RebaseTest(unittest.TestCase):
         save_file({A_KEY.replace("diffusion_model.", "flatstyle."): self.a,
                    B_KEY.replace("diffusion_model.", "flatstyle."): self.b}, src)
         out = self.root / "flat_out.safetensors"
-        rebase(src, out, flat, self.basis, None, "dense-to-curve", "factors",
-               torch.device("cpu"))
+        report = rebase(src, out, flat, self.basis, None, "dense-to-curve", "factors",
+                        torch.device("cpu"))
+        self.assertTrue(report["adaln_unmatched"])
         self.assertIn("flatstyle.blocks.0.adaln_proj.linear.diff_b", load_file(out))
 
     def test_truncated_output_detected(self) -> None:

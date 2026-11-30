@@ -98,6 +98,9 @@ def main() -> None:
     if report.pop("alpha_ignored", False):
         print("WARNING: alpha in metadata is ignored (ComfyUI applies scale 1.0); "
               "this file has no per-module .alpha tensor", file=sys.stderr)
+    if report.pop("adaln_unmatched", False):
+        print("WARNING: no AdaLN module in the LoRA lines up with the checkpoint, so "
+              "nothing would be applied; check --model or --rename", file=sys.stderr)
     print(json.dumps(report, ensure_ascii=False, sort_keys=True))
 
 

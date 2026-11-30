@@ -473,7 +473,8 @@ def rebase(src: Path, out: Path, model: Path, basis: Path | None, grid: Path | N
                   for k in model_header if k.endswith(".adaln_proj.linear.bias")}
     # Judge only when the checkpoint exposes modules we can line up with the
     # LoRA: an unresolvable key style must be skipped, not blocked.
-    if modules and (modules & (model_weight | model_bias)):
+    matched = bool(modules) and bool(modules & (model_weight | model_bias))
+    if matched:
         absent = sorted(modules - model_weight - model_bias)
         if absent:
             raise ValueError(f"{model.name} has no {absent[0]}.adaln_proj.linear "
@@ -538,4 +539,5 @@ def rebase(src: Path, out: Path, model: Path, basis: Path | None, grid: Path | N
     return {"table_hash": table_digest, "table_family": table_family(table_digest),
             "adaln": len(a_keys), "deltas": len(diff_keys), "direction": direction,
             "tensors": len(out_header) - 1, "residual": basis_meta.get("residual"),
-            "alpha_ignored": bool(meta_alpha) and not has_tensor_alpha}
+            "alpha_ignored": bool(meta_alpha) and not has_tensor_alpha,
+            "adaln_unmatched": bool(modules) and not matched}
